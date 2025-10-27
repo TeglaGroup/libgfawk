@@ -1,0 +1,8 @@
+fbas.y.tab.o: fbas.y.tab.c ../libgfawk/config.h ../libgfawk/libgfawk.h \
+ ../libgfawk/config.h ../libgfawk/parser.h fbas.y.tab.h parser_fbas.h \
+ ../libgfawk/symtab.h ../libgfawk/compile.h ../libgfawk/execute.h \
+ ../libgfawk/libgfawk.h ../libgfawk/execute.h label_inlines.h \
+ mainprog_inlines.h
+fbaslex.o: fbaslex.c ../libgfawk/config.h ../libgfawk/libgfawk.h \
+ ../libgfawk/config.h ../libgfawk/parser.h fbas.y.tab.h \
+ ../libgfawk/lexer_inlines.h

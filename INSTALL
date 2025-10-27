@@ -1,0 +1,19 @@
+There are two main options for using libfawk.
+
+Option #1: embed single source version
+
+ Just #include a file (or multiple files) from single_c/libfawk_sc_*. For
+ more info on which file to choose, please refer to single_c/README
+
+ This method has no dependency and does not require any installation step.
+
+Option #2: install as normal shared library
+
+ 1. Install genht, version at least 1.1.1 from http://repo.hu/projects/genht
+
+ 2. copy Makefile.conf.in to Makefile.conf and maybe edit it.
+    (There is no ./configure, there are no other lib deps or non-portable calls)
+
+ 3. make
+
+ 4. make install

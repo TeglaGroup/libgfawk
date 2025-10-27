@@ -1,0 +1,5 @@
+gfawk.y.tab.o: gfawk.y.tab.c ../libgfawk/config.h ../libgfawk/libgfawk.h \
+ ../libgfawk/parser.h gfawk.y.tab.h parser_gfawk.h ../libgfawk/symtab.h \
+ ../libgfawk/compile.h ../libgfawk/execute.h ../libgfawk/execute.h
+gfawklex.o: gfawklex.c ../libgfawk/libgfawk.h ../libgfawk/config.h \
+ ../libgfawk/parser.h gfawk.y.tab.h ../libgfawk/lexer_inlines.h

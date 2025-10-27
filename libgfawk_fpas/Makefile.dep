@@ -1,0 +1,7 @@
+fpas.y.tab.o: fpas.y.tab.c ../libgfawk/config.h ../libgfawk/libgfawk.h \
+ ../libgfawk/config.h ../libgfawk/parser.h fpas.y.tab.h parser_fpas.h \
+ ../libgfawk/symtab.h ../libgfawk/compile.h ../libgfawk/execute.h \
+ ../libgfawk/libgfawk.h ../libgfawk/execute.h
+fpaslex.o: fpaslex.c ../libgfawk/config.h ../libgfawk/libgfawk.h \
+ ../libgfawk/config.h ../libgfawk/parser.h fpas.y.tab.h \
+ ../libgfawk/lexer_inlines.h
