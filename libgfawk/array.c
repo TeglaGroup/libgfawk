@@ -72,63 +72,108 @@ static gboolean arrkeyeq(gconstpointer k1, gconstpointer k2)
 	return 0;
 }
 
-
 GFAWK_API void gfawk_array_init(gfawk_ctx_t *ctx, gfawk_cell_t *dst)
 {
-	dst->data.arr = gfawk_calloc(ctx, sizeof(gfawk_arr_t), 1); if (dst->data.arr == NULL) { dst->type = GFAWK_NIL; return; }
-	dst->type = GFAWK_ARRAY;
-	dst->data.arr->uid = ctx->arr_uid++;
-	dst->data.arr->refco = 1;
-/*	dst->data.arr->destroying = 0; - this was set in gfawk_calloc above */
-	dst->data.arr->hash = g_hash_table_new(arrhash, arrkeyeq);
+    if (!dst) return;
+
+    dst->data.arr = gfawk_calloc(ctx, sizeof(gfawk_arr_t), 1);
+    if (dst->data.arr == NULL) {
+        dst->type = GFAWK_NIL;
+        return;
+    }
+
+    dst->data.arr->refco = 1;
+    dst->data.arr->destroying = 0;
+
+    dst->data.arr->hash = g_hash_table_new_full(
+        g_str_hash,                
+        g_str_equal,     
+        g_free,                    
+        (GDestroyNotify)gfawk_cell_free 
+    );
+
+    /* Mark the cell as an array */
+    dst->type = GFAWK_ARRAY;
 }
 
 GFAWK_API void gfawk_array_free(gfawk_ctx_t *ctx, gfawk_cell_t *dst)
 {
-	if (dst->data.arr->destroying) /* self-referencing array: a[1] = a */
-		return;
-	dst->data.arr->destroying = 1;
-	dst->data.arr->refco--;
-	if (dst->data.arr->refco == 0) {
-		htpp_entry_t *e;
-		for (e = htpp_first(&dst->data.arr->hash); e; e = htpp_next(&dst->data.arr->hash, e)) {
-			gfawk_arridx_t *idx = e->key;
-			if ((idx->type == GFAWK_STR) || (idx->type == GFAWK_STRNUM))
-				gfawk_str_free(ctx, idx->data.str);
-			gfawk_cell_free(ctx, e->value);
-			gfawk_free(ctx, e->value);
-			gfawk_free(ctx, e->key);
-		}
-		htpp_uninit(&dst->data.arr->hash);
-		gfawk_free(ctx, dst->data.arr); dst->data.arr = NULL;
-		dst->type = GFAWK_NIL;
-	}
-	else
-		dst->data.arr->destroying = 0;
-}
+    if (!dst || !dst->data.arr)
+        return;
 
+    if (dst->data.arr->destroying)
+        return;
+
+    dst->data.arr->destroying = 1;
+
+    dst->data.arr->refco--;
+    if (dst->data.arr->refco == 0) {
+        if (dst->data.arr->hash) {
+            GHashTableIter iter;
+            gpointer key, value;
+
+            g_hash_table_iter_init(&iter, dst->data.arr->hash);
+            while (g_hash_table_iter_next(&iter, &key, &value)) {
+                gfawk_arridx_t *idx = (gfawk_arridx_t *)key;
+                
+                if ((idx->type == GFAWK_STR) || (idx->type == GFAWK_STRNUM))
+                    gfawk_str_free(ctx, idx->data.str);
+
+                gfawk_cell_free(ctx, value);
+                g_free(value);
+
+                g_free(idx);
+            }
+
+            /* Destroy the hash table */
+            g_hash_table_destroy(dst->data.arr->hash);
+            dst->data.arr->hash = NULL;
+        }
+
+        g_free(dst->data.arr);
+        dst->data.arr = NULL;
+        dst->type = GFAWK_NIL;
+    } else {
+        dst->data.arr->destroying = 0;
+    }
+}
 
 GFAWK_API gfawk_arridx_t *gfawk_array_dump_list(gfawk_ctx_t *ctx, gfawk_cell_t *arrcell, size_t *out_len)
 {
-	size_t len, n;
-	gfawk_arridx_t *list;
-	htpp_entry_t *e;
+    if ((arrcell == NULL) || (arrcell->type != GFAWK_ARRAY)) {
+        if (out_len) *out_len = 0;
+        return NULL;
+    }
 
-	if ((arrcell == NULL) || (arrcell->type != GFAWK_ARRAY)) return NULL;
-	len = arrcell->data.arr->hash.used;
-	list = gfawk_malloc(ctx, sizeof(gfawk_arridx_t) * len); if (list == NULL) return NULL;
+    size_t len = g_hash_table_size(arrcell->data.arr->hash);
+    if (out_len) *out_len = len;
 
-	for (e = htpp_first(&arrcell->data.arr->hash), n = 0; e; e = htpp_next(&arrcell->data.arr->hash, e), n++) {
-		gfawk_arridx_t *idx = e->key;
-		list[n].type = idx->type;
-		if ((idx->type == GFAWK_STR) || (idx->type == GFAWK_STRNUM)) {
-			list[n].data.str = gfawk_str_dup(ctx, idx->data.str);
-			if (list[n].data.str == NULL) { list[n].type = GFAWK_NIL; ctx->exec.error = 1; }
-		}
-		else if (idx->type != GFAWK_NIL) list[n].data.num = idx->data.num;
-	}
-	*out_len = len;
-	return list;
+    gfawk_arridx_t *list = gfawk_malloc(ctx, sizeof(gfawk_arridx_t) * len);
+    if (list == NULL) return NULL;
+
+    GHashTableIter iter;
+    gpointer key, value;
+    size_t n = 0;
+
+    g_hash_table_iter_init(&iter, arrcell->data.arr->hash);
+    while (g_hash_table_iter_next(&iter, &key, &value) && n < len) {
+        gfawk_arridx_t *idx = (gfawk_arridx_t *)key;
+
+        list[n].type = idx->type;
+        if ((idx->type == GFAWK_STR) || (idx->type == GFAWK_STRNUM)) {
+            list[n].data.str = gfawk_str_dup(ctx, idx->data.str);
+            if (list[n].data.str == NULL) {
+                list[n].type = GFAWK_NIL;
+                ctx->exec.error = 1;
+            }
+        } else if (idx->type != GFAWK_NIL) {
+            list[n].data.num = idx->data.num;
+        }
+
+        n++;
+    }
+
+    return list;
 }
 
 GFAWK_API gfawk_cell_t *gfawk_array_resolve_c(gfawk_ctx_t *ctx, int create, gfawk_cell_t *arrcell, ...)

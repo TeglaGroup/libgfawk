@@ -31,6 +31,7 @@ Source code: svn://repo.hu/libgfawk/trunk
 Contact the author: http://igor2.repo.hu/contact.html
 */
 
+#include "libgfawk.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

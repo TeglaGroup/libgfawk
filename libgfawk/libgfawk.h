@@ -194,7 +194,7 @@ typedef struct gfawk_pkg_s {
 #define GFAWK_PKG_CALL(ctx, func, args) { gfawk_pkg_t *p, *next; for(p = ctx->pkg_head; p != NULL; p = next) { next = p->next; if (func != NULL) func args; } }
 
 struct gfawk_ctx_s {
-	htsp_t symtab;     /* global symbols: name->cell */
+	GHashTable *symtab;
 
 	struct {
 		int (*get_char)(gfawk_ctx_t *ctx, gfawk_src_t *src); /* caller defined */

@@ -11,12 +11,9 @@ target_include_directories(libgfawk PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_BI
 target_include_directories(libgfawk PUBLIC "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_link_libraries(libgfawk PkgConfig::GLIB)
 
-#configure_file("${CMAKE_CURRENT_LIST_DIR}/cmake/libgfawk.pc.cmake" libgfawk.pc @ONLY)
-
 file(GLOB GFAWK_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 foreach(GFAWK_HEADER ${GFAWK_HEADERS})
 	install(FILES ${GFAWK_HEADER} DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 endforeach()
-#install(FILES "${CMAKE_CURRENT_BINARY_DIR}/gfawk-export.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-#install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libgfawk.pc" DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
+
 install(TARGETS libgfawk ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

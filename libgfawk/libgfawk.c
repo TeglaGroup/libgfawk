@@ -34,11 +34,11 @@ Contact the author: http://igor2.repo.hu/contact.html
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <genht/hash.h>
 #include "libgfawk.h"
 #include "builtin.h"
 #include "str.h"
 #include "execute.h"
+#include "glib.h"
 
 GFAWK_API void gfawk_close_include(gfawk_ctx_t *ctx, gfawk_src_t *src)
 {
@@ -50,7 +50,14 @@ GFAWK_API void gfawk_close_include(gfawk_ctx_t *ctx, gfawk_src_t *src)
 GFAWK_API void gfawk_init(gfawk_ctx_t *ctx)
 {
 	memset(ctx, 0, sizeof(gfawk_ctx_t));
-	htsp_init(&ctx->symtab, strhash, strkeyeq);
+
+	ctx->symtab = g_hash_table_new_full(
+		g_str_hash,
+		g_str_equal,
+		g_free,
+		(GDestroyNotify)gfawk_cell_free
+	);
+
 	gfawk_builtin_init(ctx);
 	ctx->parser.isp = &ctx->parser.include_stack[0];
 }
@@ -59,7 +66,6 @@ GFAWK_API void gfawk_uninit(gfawk_ctx_t *ctx)
 {
 	gfawk_src_t *src;
 	size_t n;
-	htsp_entry_t *e;
 
 	/* free the stack */
 	gfawk_reset(ctx);
@@ -67,16 +73,9 @@ GFAWK_API void gfawk_uninit(gfawk_ctx_t *ctx)
 		gfawk_free(ctx, ctx->stack.page[n]);
 	gfawk_free(ctx, ctx->stack.page);
 
-	/* free globals */
-	for (e = htsp_first(&ctx->symtab); e; e = htsp_next(&ctx->symtab, e)) {
-		gfawk_free(ctx, e->key);
-		gfawk_cell_free(ctx, e->value);
-		gfawk_free(ctx, e->value);
-	}
+	
+	if (ctx->symtab) g_hash_table_destroy(ctx->symtab);
 
-	htsp_uninit(&ctx->symtab);
-
-	/* free the bytecode and attached constants */
 	for(n = 0; n < ctx->code.used; n++) {
 		switch(ctx->code.code[n].type) {
 			case GFAWKC_INS: case GFAWKC_NUM: case GFAWKC_CSTR: break;
@@ -122,7 +121,6 @@ GFAWK_API void gfawk_dump_cell(gfawk_cell_t *cell, int verbose)
 		case GFAWK_STRNUM: if (verbose) printf("STRNUM:{"GFAWK_NUM_PRINTF_FMT" '%s' (ref=%ld, len=%ld/%ld)}", cell->data.str->num, cell->data.str->str, (long)cell->data.str->refco, (long)cell->data.str->used, (long)cell->data.str->alloced); else printf("%s", cell->data.str->str); return;
 		case GFAWK_ARRAY:  printf("ARRAY:{uid=%ld len=%ld}", cell->data.arr->uid, (long)cell->data.arr->hash.used); return;
 		case GFAWK_FUNC:   printf("FUNC:{%s}", cell->data.func.name); return;
-#warning TODO: refine this
 		case GFAWK_SYMREF: printf("SYMREF"); return;
 		case GFAWK_CCALL_RET: printf("CCAL_RET"); return;
 		case GFAWK_NIL:    printf("NIL"); return;
